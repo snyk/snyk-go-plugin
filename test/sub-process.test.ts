@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 import * as path from 'path';
 import childProcess = require('child_process');
 import { test } from 'tap';
@@ -10,6 +11,7 @@ import {
 
 const PRINT_ENV = path.join(__dirname, 'fixtures', 'print-env.js');
 const STUB_GO_DIR = path.join(__dirname, 'fixtures', 'stub-go');
+const STUB_GO_BIN = path.join(STUB_GO_DIR, 'go');
 
 const TEST_ENV: Record<string, string> = {
   SNYK_TOKEN: 'test-token',
@@ -241,27 +243,30 @@ test('sub-process', (t) => {
     {
       skip:
         process.platform === 'win32'
-          ? 'stub go binary fixture is a shell script'
+          ? 'stub go binary fixture relies on a Unix shebang'
           : false,
     },
     async (t) => {
-      const previousPath = process.env.PATH;
-      process.env.PATH = `${STUB_GO_DIR}${path.delimiter}${previousPath}`;
+      // Checkouts can drop the execute bit; without it, spawn falls through PATH
+      // to the real `go` and this test asserts against the wrong stderr.
+      fs.chmodSync(STUB_GO_BIN, 0o755);
+      const pathWithStub = `${STUB_GO_DIR}${path.delimiter}${process.env.PATH}`;
       try {
-        await runGo(['list', './...'], { cwd: __dirname });
+        await runGo(['list', './...'], {
+          cwd: __dirname,
+          env: { ...process.env, PATH: pathWithStub },
+        });
         t.fail('runGo should have rejected');
       } catch (err) {
         t.equal(typeof err, 'string');
         t.ok(
           (err as string).includes('404 Not Found'),
-          'original stub stderr is present',
+          `original stub stderr is present; got: ${String(err).slice(0, 200)}`,
         );
         t.ok(
           (err as string).endsWith(PRIVATE_MODULE_HINT),
           'hint is appended on rejection',
         );
-      } finally {
-        process.env.PATH = previousPath;
       }
     },
   );
