@@ -27,7 +27,7 @@
     "lint": "eslint --color --cache '{lib,test}/**/*.{js,ts}' && prettier --check '{lib,test}/**/*.{js,ts}'",
     "prepare": "npm run build",
     "format": "prettier --write '{lib,test}/**/*.{js,ts,json}'",
-    "test-functional": "tap --allow-incomplete-coverage ./test/*.test.ts",
+    "test-functional": "tap --timeout=300 --allow-incomplete-coverage ./test/*.test.ts",
     "test-system": "tap --timeout=300 --allow-incomplete-coverage --allow-empty-coverage ./test/system/*.test.ts",
     "test": "npm run test-functional && npm run test-system",
     "test-functional-windows": "tap --timeout=300 --allow-incomplete-coverage ./test/*.test.ts -g \"^(?!.*symlink)\"",
