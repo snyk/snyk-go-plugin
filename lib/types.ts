@@ -39,6 +39,12 @@ export interface Options {
      * of replaced modules.
      */
     useReplaceName?: boolean;
+    /**
+     * Temporary: use the Go version in a `.go-version` file as the
+     * standard-library version when it is higher than the `toolchain`
+     * directive. Gated for a gradual rollout.
+     */
+    useGoVersionFile?: boolean;
   };
 }
 
