@@ -17,9 +17,10 @@ export interface ResolveStdlibVersionOptions {
  * Determine the Go tool-chain version (e.g. "1.22.2") to be used
  * as a surrogate version for standard-library packages.
  *
- * 1. With `useGoVersionFile`, a `.go-version` file and the `toolchain goX.Y.Z`
- *    directive in `go.mod` are both read, and the higher version wins.
- * 2. Otherwise only the `toolchain` directive is read.
+ * 1. Looks for a `toolchain goX.Y.Z` directive in `go.mod`.
+ * 2. With `useGoVersionFile`, also reads a `.go-version` file and a full
+ *    `go X.Y.Z` directive, and takes the highest of the three: the build
+ *    cannot use a Go older than the `go` directive.
  * 3. Falls back to the `go version` output when neither gives a version.
  *
  * Returns the version **without** the leading `go` prefix or
@@ -34,6 +35,7 @@ export async function resolveStdlibVersion(
 
   // 1) Try to read from go.mod the toolchain version e.g.`toolchain goX.Y.Z`
   let toolchainVersion: string | undefined;
+  let goDirectiveVersion: string | undefined;
   try {
     const goModContent = fs.readFileSync(goModPath, 'utf8');
     const toolChainMatch = /^\s*toolchain\s+go(\d+\.\d+\.\d+)/m.exec(
@@ -43,6 +45,9 @@ export async function resolveStdlibVersion(
       debug('Found toolchain in go.mod', { toolChainMatch });
       toolchainVersion = toolChainMatch[1]; // already without the "go" prefix
     }
+    goDirectiveVersion = /^\s*go\s+(\d+\.\d+\.\d+)\s*$/m.exec(
+      goModContent,
+    )?.[1];
   } catch {
     // ignore, fall back to 3)
     debug('Failed to read toolchain from go.mod', { goModPath });
@@ -53,7 +58,12 @@ export async function resolveStdlibVersion(
     ? readGoVersionFile(path.resolve(root), path.dirname(goModPath))
     : undefined;
 
-  const pinned = maxGoVersion(toolchainVersion, goVersionFileVersion);
+  const pinned = goVersionFileVersion
+    ? maxGoVersion(
+        maxGoVersion(toolchainVersion, goVersionFileVersion),
+        goDirectiveVersion,
+      )
+    : toolchainVersion;
   if (pinned) {
     return pinned;
   }
@@ -77,6 +87,9 @@ const GO_VERSION_FILE = '.go-version';
  * full `X.Y.Z` version stops the search and is ignored.
  */
 function readGoVersionFile(root: string, startDir: string): string | undefined {
+  if (!isInside(root, startDir)) {
+    return undefined;
+  }
   let dir = startDir;
   for (;;) {
     const candidate = path.join(dir, GO_VERSION_FILE);
@@ -104,7 +117,10 @@ function readGoVersionFile(root: string, startDir: string): string | undefined {
 
 function isInside(root: string, dir: string): boolean {
   const rel = path.relative(root, dir);
-  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  return (
+    rel === '' ||
+    (rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel))
+  );
 }
 
 function maxGoVersion(

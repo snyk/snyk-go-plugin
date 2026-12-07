@@ -54,23 +54,23 @@ test('resolveStdlibVersion with useGoVersionFile', async (t) => {
 
   t.test('nearest .go-version wins', async (t) => {
     const dir = t.testdir({
-      '.go-version': '1.24.11',
-      svc: { 'go.mod': goModWith('go 1.26.0'), '.go-version': '1.26.10' },
+      '.go-version': '1.26.10',
+      svc: { 'go.mod': goModWith('go 1.24.0'), '.go-version': '1.24.11' },
     });
     t.equal(
       await resolveStdlibVersion(dir, path.join('svc', 'go.mod'), opts),
-      '1.26.10',
+      '1.24.11',
     );
   });
 
   t.test('does not read above root', async (t) => {
     const dir = t.testdir({
-      '.go-version': '1.20.1',
-      repo: { 'go.mod': goModWith('go 1.24\n\ntoolchain go1.24.2') },
+      '.go-version': '1.99.1',
+      repo: { 'go.mod': goModWith('go 1.21') },
     });
     t.equal(
       await resolveStdlibVersion(path.join(dir, 'repo'), targetFile, opts),
-      '1.24.2',
+      fullGoVersion,
     );
   });
 
@@ -92,6 +92,14 @@ test('resolveStdlibVersion with useGoVersionFile', async (t) => {
       await resolveStdlibVersion(higherToolchain, targetFile, opts),
       '1.25.1',
     );
+  });
+
+  t.test('a full go directive above .go-version wins', async (t) => {
+    const dir = t.testdir({
+      'go.mod': goModWith('go 1.26.4'),
+      '.go-version': '1.26.2',
+    });
+    t.equal(await resolveStdlibVersion(dir, targetFile, opts), '1.26.4');
   });
 
   t.test('ignores a .go-version without a full version', async (t) => {
