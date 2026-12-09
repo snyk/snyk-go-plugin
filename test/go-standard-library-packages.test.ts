@@ -34,7 +34,7 @@ test(
     const verTool = graphWith
       .getPkgs()
       .find((p) => p.name === 'std/fmt')?.version;
-    t.equal(verTool, '1.24.2', 'fmt present with correct version when flag on');
+    t.equal(verTool, '1.25.12', 'fmt present with correct version when flag on');
 
     const graphWithout = await fetchGraph('gomod-simple-toolchain', false);
     t.notOk(
