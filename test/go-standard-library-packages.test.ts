@@ -88,3 +88,23 @@ test('std-lib packages carry no component-metadata labels', async (t) => {
     );
   }
 });
+
+test('useGoVersionFile reaches the std-lib version', async (t) => {
+  const dir = t.testdir({
+    'go.mod': 'module example.com/app\n\ngo 1.21\n',
+    'main.go':
+      'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println() }\n',
+    '.go-version': '1.21.1',
+  });
+  const { dependencyGraph } = await inspect(dir, targetFile, {
+    configuration: {
+      includeGoStandardLibraryDeps: true,
+      useGoVersionFile: true,
+    },
+  } as any);
+  const fmt = dependencyGraph!
+    .getPkgs()
+    .find((p) => p.name === 'std/fmt' || p.name === 'fmt');
+  t.ok(fmt, 'fmt is in the graph');
+  t.equal(fmt?.version, '1.21.1', 'std-lib carries the .go-version patch');
+});
