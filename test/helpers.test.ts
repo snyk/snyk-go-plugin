@@ -9,7 +9,7 @@ const targetFile = 'go.mod';
 test('resolveStdlibVersion picks toolchain from go.mod', async (t) => {
   const projectDir = path.join(__dirname, 'fixtures', 'gomod-simple-toolchain');
   const version = await resolveStdlibVersion(projectDir, targetFile);
-  t.equal(version, '1.24.2', 'extracts version from toolchain line');
+  t.equal(version, '1.25.12', 'extracts version from toolchain line');
 });
 
 // When we don't find the toolchain in the go.mod file, we fall back to the installed go version

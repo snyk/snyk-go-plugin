@@ -1,8 +1,8 @@
 module golang_project_1.24.7
 
-go 1.24
+go 1.25
 
-toolchain go1.24.2
+toolchain go1.25.12
 
 require rsc.io/quote v1.5.2
 
